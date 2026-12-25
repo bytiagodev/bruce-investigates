@@ -18,7 +18,7 @@ const text = {
     title: 'Bruce Investiga',
     coverAlt: 'Um pug bege está sentado num corredor e olha de lado para um biscoito no chão.',
     book: 'Controlos do livro',
-    back: 'Voltar',
+    back: 'Anterior',
     next: 'Seguinte',
     soundOn: 'Som: ligado',
     soundOff: 'Som: desligado',

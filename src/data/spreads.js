@@ -222,7 +222,7 @@ const spreads = [
       'Foi então que Bruce ouviu.',
       'Um motor.',
       'O carro.',
-      'Oh não.',
+      'Oh, não.',
     ],
   },
   {
@@ -236,7 +236,7 @@ const spreads = [
     en: [
       'Bruce ran.',
       'Bruce had never run so fast.',
-      'Physics, Bruce felt, were suggestions.',
+      'The laws of physics, Bruce felt, were suggestions.',
     ],
     pt: [
       'Bruce correu.',

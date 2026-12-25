@@ -37,7 +37,7 @@ You pick English or Portuguese on the cover, and you can switch on any page with
   <img src="public/images/bruce-sitting-right.webp" alt="Bruce" height="180" />
 </p>
 
-Bruce is my actual dog. As coding became a bigger part of my life, I wanted him to be represented in the things I make. This repository is for him more than anything else. If other people enjoy it, that is a bonus, but mostly it is here to celebrate a very good boy.
+Bruce is my dog, and I wanted him in the things I make. This one is for him.
 
 ## The paperwork
 
