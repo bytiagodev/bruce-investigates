@@ -56,11 +56,17 @@ export default function Book({ language, setLanguage }) {
 
   const readAgain = useCallback(() => {
     flipBook.current.pageFlip().turnToPage(0)
-    // The library shows the cover on the next frame. Only then can it take focus.
-    setTimeout(() => {
-      const { lang } = document.documentElement
-      root.current?.querySelector(`[data-read="${lang}"]`)?.focus({ focusVisible: false })
-    }, 100)
+    // The library shows the cover a frame or two later, and a hidden button
+    // cannot take focus. So this tries on each frame until it can.
+    const { lang } = document.documentElement
+    const focusCover = (tries) => {
+      const button = root.current?.querySelector(`[data-read="${lang}"]`)
+      button?.focus({ focusVisible: false })
+      if (button && document.activeElement !== button && tries > 0) {
+        requestAnimationFrame(() => focusCover(tries - 1))
+      }
+    }
+    requestAnimationFrame(() => focusCover(10))
   }, [])
 
   const book = useMemo(() => ({ language, read, readAgain }), [language, read, readAgain])
