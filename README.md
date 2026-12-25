@@ -2,17 +2,11 @@
   <img src="public/images/banner.webp" alt="Bruce Investigates" width="100%" />
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/case_status-open-c8a96e?style=for-the-badge&labelColor=2c1810" />
-  <img src="https://img.shields.io/badge/suspect-the_owners-c8a96e?style=for-the-badge&labelColor=2c1810" />
-  <img src="https://img.shields.io/badge/verdict-treats_were_hidden-c8a96e?style=for-the-badge&labelColor=2c1810" />
-</p>
-
 <h1 align="center">Bruce Investigates</h1>
-<p align="center"><em>A digital picture book about a very serious pug on a very important case.</em></p>
+<p align="center"><em>A picture book about a pug who takes his work seriously.</em></p>
 
 <p align="center">
-  <a href="https://bytiagodev.github.io/bruce-investigates/">📖 Read the book</a>
+  <a href="https://bytiagodev.github.io/bruce-investigates/">Read the book</a>
 </p>
 
 ---
@@ -29,9 +23,9 @@ He searches the kitchen floor, the sofa cushions and the cupboard under the sink
 
 ## The evidence
 
-Thirteen illustrated spreads, plus a cover, endpapers and a closing page, so it opens and closes like a real picture book rather than stopping after the last image. I wrote the story and directed the illustrations, which are AI-generated, keeping the camera low to match how Bruce actually sees a room.
+Thirteen pictures with the words underneath, between a cover and a last page. Each turn shows one picture, as large as the window allows, so the next page never gives away the joke. I wrote the story and directed the illustrations, which are AI-generated, keeping the camera low to match how Bruce actually sees a room.
 
-The book opens on a language choice, English or Portuguese, and the whole book follows it. Pages turn by clicking, dragging or using the arrow keys, and by tapping the edges of the screen on a phone. Every turn plays a paper sound that is generated in the browser rather than loaded as a file, so nothing extra is downloaded to make the book feel physical.
+You pick English or Portuguese on the cover, and you can switch on any page without losing your place. Pages turn with the buttons, the arrow keys, a click, a drag or a swipe. If your device asks for less motion, the page changes without turning. Every turn plays a paper sound that is generated in the browser instead of loaded as a file, and one button turns it off.
 
 <p align="center">
   <img src="public/images/bruce-sitting-left.webp" alt="Bruce" height="160" />
@@ -51,7 +45,17 @@ Bruce is my actual dog. As coding became a bigger part of my life, I wanted him 
   <img src="public/images/bruce-standing-side.webp" alt="Bruce" height="160" />
 </p>
 
-A static site on GitHub Pages, built with React and Vite, with `react-pageflip` handling the book mechanics, Framer Motion handling the transitions and Tailwind for the styling. Text sizes scale with the rendered page rather than the viewport, with a floor so the words stay legible when the book is drawn small.
+A static site on GitHub Pages, built with React and Vite, with `react-pageflip` turning the pages and plain CSS for the styling. `src/utils/layout.js` works out the page from the window: words under the picture, or beside it on a phone held sideways. The story, both languages and the picture descriptions live in `src/data/spreads.js`.
+
+```
+npm install
+npm run dev      # start the book on your computer
+npm test         # check the story and the page sizes
+npm run lint
+npm run build
+```
+
+Every push to `main` runs the lint, the tests and the build, then deploys.
 
 ## Credits
 

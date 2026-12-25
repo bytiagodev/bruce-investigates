@@ -1,53 +1,34 @@
-import { forwardRef } from 'react'
+import { useContext } from 'react'
+import BookContext from '../bookContext'
+import { asset } from '../utils/asset'
 
-const Spread = forwardRef(({ spread, language, isLast }, ref) => {
+export default function Spread({ ref, spread }) {
+  const { language } = useContext(BookContext)
+  const src = asset(spread.image)
   const lines = spread[language]
 
   return (
-    <div
-      ref={ref}
-      className="relative w-full h-full overflow-hidden bg-black"
-      style={{ containerType: 'inline-size' }}
-    >
-      <img
-        src={spread.image}
-        alt={spread.alt[language]}
-        className="absolute inset-0 w-full h-full object-cover"
-      />
-
-      <div
-        className="absolute left-0 right-0 bottom-0"
-        style={{
-          padding: '5cqw 3cqw 2.5cqw',
-          background: 'linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 60%, transparent 100%)',
-        }}
-      >
-        {lines.map((line, i) => {
-          const isFinalLine = isLast && i === lines.length - 1
-
-          return (
-            <p
-              key={i}
-              className="text-center spread-text"
-              style={{
-                fontWeight: isFinalLine ? 400 : 600,
-                fontStyle: isFinalLine ? 'italic' : 'normal',
-                fontSize: isFinalLine
-                  ? 'clamp(12px, 2cqw, 22px)'
-                  : 'clamp(10px, 1.6cqw, 17px)',
-                lineHeight: 1.55,
-                marginTop: isFinalLine ? '0.8cqw' : '0',
-              }}
-            >
-              {line}
-            </p>
-          )
-        })}
+    <div ref={ref} className="page">
+      <div className={spread.twoScenes ? 'picture picture--two' : 'picture'}>
+        {/* focus: the part of the picture that a phone keeps when it crops */}
+        <img
+          src={src}
+          alt={spread.alt[language]}
+          style={{ objectPosition: `${spread.focus}% 50%` }}
+        />
+        {/* Two scenes in one picture: a phone shows each half on its own. */}
+        {spread.twoScenes && <img src={src} alt="" />}
+      </div>
+      <div className="words">
+        {lines.map((line, i) => (
+          <p
+            key={i}
+            className={spread.closing && i === lines.length - 1 ? 'closing' : undefined}
+          >
+            {line}
+          </p>
+        ))}
       </div>
     </div>
   )
-})
-
-Spread.displayName = 'Spread'
-
-export default Spread
+}

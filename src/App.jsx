@@ -1,36 +1,17 @@
-import { useState, useEffect } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import LanguageSelect from './components/LanguageSelect'
+import { useEffect, useState } from 'react'
 import Book from './components/Book'
-import { preloadImages, getAllImageUrls } from './utils/preloader'
+import text from './data/text'
 
 export default function App() {
-  const [language, setLanguage] = useState(null)
+  // The cover opens in the browser's language. The reader picks on the cover.
+  const [language, setLanguage] = useState(() =>
+    /^pt/i.test(navigator.language) ? 'pt' : 'en'
+  )
 
   useEffect(() => {
-    preloadImages(getAllImageUrls())
-  }, [])
-
-  useEffect(() => {
-    document.documentElement.lang = language ?? 'en'
-    document.title = language === 'pt' ? 'Bruce Investiga' : 'Bruce Investigates'
+    document.documentElement.lang = language
+    document.title = text[language].title
   }, [language])
 
-  return (
-    <div className="w-screen h-screen overflow-hidden bg-neutral-900">
-      <AnimatePresence mode="wait">
-        {language === null ? (
-          <LanguageSelect
-            key="language-select"
-            onSelect={(lang) => setLanguage(lang)}
-          />
-        ) : (
-          <Book
-            key="book"
-            language={language}
-          />
-        )}
-      </AnimatePresence>
-    </div>
-  )
+  return <Book language={language} setLanguage={setLanguage} />
 }

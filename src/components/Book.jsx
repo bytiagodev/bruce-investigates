@@ -1,228 +1,196 @@
-import { useRef, useState, useEffect, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import HTMLFlipBook from 'react-pageflip'
+import BookContext from '../bookContext'
 import Cover from './Cover'
-import BlankPage from './BlankPage'
+import LastPage from './LastPage'
 import Spread from './Spread'
-import TheEndPage from './TheEndPage'
-import BackCover from './BackCover'
 import spreads from '../data/spreads'
+import text from '../data/text'
+import pageLayout from '../utils/layout'
 import { playPageTurn } from '../utils/pageSound'
 
-/*
-  Page structure, with the 13 spreads the book has today (18 pages):
-  0  - Front Cover (hard, single)
-  1  - Inside front cover (blank endpaper)
-  2  - Spread 1
-  ...
-  14 - Spread 13
-  15 - "The End" / "Fim"
-  16 - Inside back cover (blank endpaper)
-  17 - Back Cover (hard, single)
-*/
-// Two covers, two endpapers and the closing page, around the spreads.
-const TOTAL_PAGES = spreads.length + 5
+// Page 0 is the cover, 1 to 13 are the spreads, and the last one closes the book.
+const LAST = spreads.length + 1
 
-// SVG icons, declared outside render
-const ChevronLeft = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="13 4 7 10 13 16" />
-  </svg>
-)
-const ChevronRight = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="7 4 13 10 7 16" />
-  </svg>
-)
-const SoundIcon = ({ muted }) => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    {muted ? (
-      <>
-        <line x1="23" y1="9" x2="17" y2="15" />
-        <line x1="17" y1="9" x2="23" y2="15" />
-      </>
-    ) : (
-      <>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-      </>
-    )}
-  </svg>
-)
+// Made once: the language reaches the pages through BookContext.
+const pages = [
+  <Cover key="cover" />,
+  ...spreads.map((spread) => <Spread key={spread.id} spread={spread} />),
+  <LastPage key="last" />,
+]
 
-const labels = {
-  en: {
-    previous: 'Previous page',
-    next: 'Next page',
-    mute: 'Mute page turn sound',
-    unmute: 'Enable page turn sound',
-  },
-  pt: {
-    previous: 'Página anterior',
-    next: 'Página seguinte',
-    mute: 'Desligar o som das páginas',
-    unmute: 'Ligar o som das páginas',
-  },
+// Not innerWidth: when a phone turns upright, that still counts the wide book.
+const windowLayout = () => {
+  const { clientWidth, clientHeight } = document.documentElement
+  return pageLayout(clientWidth, clientHeight)
 }
 
-export default function Book({ language }) {
-  const bookRef = useRef(null)
-  const [currentPage, setCurrentPage] = useState(0)
+export default function Book({ language, setLanguage }) {
+  const root = useRef(null)
+  const flipBook = useRef(null)
+  const nextButton = useRef(null)
+  const opening = useRef(false)
+  const [page, setPage] = useState(0)
   const [soundOn, setSoundOn] = useState(true)
-  // The library shows one page below twice its minWidth (560px) and two
-  // from there up. onInit corrects this guess if it is ever wrong.
-  const [isPortrait, setIsPortrait] = useState(() => window.innerWidth < 560)
+  const [layout, setLayout] = useState(windowLayout)
+  // The size and motion the book is made with. Later sizes are set below.
+  const [first] = useState(() => ({
+    ...layout,
+    calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  }))
 
-  const getPageFlip = () => bookRef.current?.pageFlip()
+  const t = text[language]
+  const spread = spreads[page - 1]
+  const turner = () => flipBook.current?.pageFlip()
 
-  const syncOrientation = useCallback(() => {
-    const pf = getPageFlip()
-    if (pf) {
-      const orient = pf.getOrientation?.()
-      if (orient) setIsPortrait(orient === 'portrait')
-    }
-  }, [])
-
-  const goNext = () => getPageFlip()?.flipNext()
-  const goPrev = () => getPageFlip()?.flipPrev()
-
-  const isFirstPage = currentPage === 0
-  const isLastPage = currentPage >= TOTAL_PAGES - 1
-  const showGutter = !isPortrait && !isFirstPage && !isLastPage
-
-  const handleFlip = useCallback(
-    (e) => {
-      setCurrentPage(e.data)
-      if (soundOn) playPageTurn()
+  const read = useCallback(
+    (chosen) => {
+      // The words change first, so the page that turns is already right.
+      flushSync(() => setLanguage(chosen))
+      flipBook.current.pageFlip().flipNext()
+      opening.current = true
     },
-    [soundOn]
+    [setLanguage]
   )
 
-  const handleOrientation = useCallback((e) => {
-    setIsPortrait(e.data === 'portrait')
+  const readAgain = useCallback(() => {
+    flipBook.current.pageFlip().turnToPage(0)
+    // The library shows the cover on the next frame. Only then can it take focus.
+    setTimeout(() => {
+      const { lang } = document.documentElement
+      root.current?.querySelector(`[data-read="${lang}"]`)?.focus({ focusVisible: false })
+    }, 100)
   }, [])
 
-  const handleInit = useCallback(() => {
-    syncOrientation()
-  }, [syncOrientation])
+  const book = useMemo(() => ({ language, read, readAgain }), [language, read, readAgain])
+
+  const handleFlip = useCallback((e) => setPage(e.data), [])
+
+  // The language buttons leave with the cover, so the focus moves to Next,
+  // which only shows once the first page is open.
+  useEffect(() => {
+    if (page === 0 || !opening.current) return
+    opening.current = false
+    nextButton.current.focus({ focusVisible: false })
+  }, [page])
+
+  // One paper sound for each page that turns, and none when the book opens.
+  const heard = useRef(0)
+  useEffect(() => {
+    if (heard.current === page) return
+    heard.current = page
+    if (soundOn) playPageTurn()
+  }, [page, soundOn])
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === 'ArrowRight') bookRef.current?.pageFlip()?.flipNext()
-      if (e.key === 'ArrowLeft') bookRef.current?.pageFlip()?.flipPrev()
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.key === 'ArrowRight') flipBook.current?.pageFlip()?.flipNext()
+      if (e.key === 'ArrowLeft') flipBook.current?.pageFlip()?.flipPrev()
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
-  // Force recalculation on viewport resize (fixes dev tools / orientation changes)
   useEffect(() => {
-    let timeout
-    const handleResize = () => {
-      clearTimeout(timeout)
-      timeout = setTimeout(() => {
-        getPageFlip()?.update()
-        syncOrientation()
-      }, 150)
-    }
-    window.addEventListener('resize', handleResize)
+    const measure = () =>
+      setLayout((old) => {
+        const next = windowLayout()
+        const same = Object.keys(next).every((key) => next[key] === old[key])
+        return same ? old : next
+      })
+    window.addEventListener('resize', measure)
+    // The old size can bring up a scrollbar for a moment. When it goes, the
+    // page gets wider without a resize event, so the page is watched as well.
+    const observer = new ResizeObserver(measure)
+    observer.observe(document.documentElement)
     return () => {
-      clearTimeout(timeout)
-      window.removeEventListener('resize', handleResize)
+      window.removeEventListener('resize', measure)
+      observer.disconnect()
     }
-  }, [syncOrientation])
+  }, [])
+
+  // The library's animation loop never stops, so making a new book for each
+  // window size would leave the old ones running. This one changes size.
+  useEffect(() => {
+    const flip = flipBook.current?.pageFlip()
+    if (!flip?.getRender()) return
+    Object.assign(flip.getSettings(), { width: layout.width, height: layout.height })
+    const element = root.current.querySelector('.stf__parent')
+    element.style.minWidth = `${layout.width}px`
+    element.style.minHeight = `${layout.height}px`
+    flip.update()
+  }, [layout])
+
+  const other = language === 'en' ? 'pt' : 'en'
 
   return (
-    <motion.div
-      className="flex flex-col items-center justify-center w-full h-full bg-neutral-900"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      <HTMLFlipBook
-        ref={bookRef}
-        width={1076}
-        height={608}
-        size="stretch"
-        minWidth={280}
-        maxWidth={1800}
-        minHeight={158}
-        maxHeight={1016}
-        showCover={true}
-        flippingTime={600}
-        usePortrait={true}
-        drawShadow={true}
-        maxShadowOpacity={0.4}
-        mobileScrollSupport={true}
-        clickEventForward={true}
-        showPageCorners={true}
-        className={`bruce-book${showGutter ? ' show-gutter' : ''}`}
-        onFlip={handleFlip}
-        onInit={handleInit}
-        onChangeOrientation={handleOrientation}
-        autoSize={true}
+    <BookContext.Provider value={book}>
+      <main
+        ref={root}
+        className={`book book--${layout.kind}`}
+        style={{
+          width: layout.width,
+          height: layout.height,
+          '--picture-width': `${layout.pictureWidth}px`,
+          '--picture-height': `${layout.pictureHeight}px`,
+          '--text': `${layout.text}px`,
+          '--title': `${layout.title}px`,
+        }}
       >
-        {/* Front Cover */}
-        <Cover language={language} />
+        <HTMLFlipBook
+          ref={flipBook}
+          className="pages"
+          size="fixed"
+          width={first.width}
+          height={first.height}
+          autoSize={false}
+          usePortrait={true}
+          showCover={false}
+          maxShadowOpacity={0.35}
+          mobileScrollSupport={true}
+          clickEventForward={true}
+          // With less motion asked for, the page changes without turning.
+          flippingTime={first.calm ? 1 : 650}
+          showPageCorners={!first.calm}
+          onFlip={handleFlip}
+        >
+          {pages}
+        </HTMLFlipBook>
+      </main>
 
-        {/* Inside front cover (blank endpaper) */}
-        <BlankPage />
+      <nav aria-label={t.book} className={page === 0 ? 'controls controls--closed' : 'controls'}>
+        <button type="button" onClick={() => turner()?.flipPrev()}>
+          {t.back}
+        </button>
+        <span className="count">{spread && t.count(page, spreads.length)}</span>
+        <button
+          ref={nextButton}
+          type="button"
+          className={page === LAST ? 'gone' : undefined}
+          onClick={() => turner()?.flipNext()}
+        >
+          {t.next}
+        </button>
+        <button type="button" className="plain" onClick={() => setSoundOn((on) => !on)}>
+          {soundOn ? t.soundOn : t.soundOff}
+        </button>
+        <button
+          type="button"
+          className="plain plain--language"
+          lang={other}
+          onClick={() => setLanguage(other)}
+        >
+          {other === 'pt' ? 'Português' : 'English'}
+        </button>
+      </nav>
 
-        {/* The spreads, from page 2 on */}
-        {spreads.map((spread, index) => (
-          <Spread
-            key={spread.id}
-            spread={spread}
-            language={language}
-            isLast={index === spreads.length - 1}
-          />
-        ))}
-
-        {/* The End */}
-        <TheEndPage language={language} />
-
-        {/* Inside back cover (blank endpaper) */}
-        <BlankPage />
-
-        {/* Back Cover */}
-        <BackCover language={language} />
-      </HTMLFlipBook>
-
-      <div className="flex gap-6 mt-5">
-        {!isFirstPage ? (
-          <button
-            onClick={goPrev}
-            className="nav-arrow"
-            aria-label={labels[language].previous}
-          >
-            <ChevronLeft />
-          </button>
-        ) : (
-          <div className="nav-arrow-spacer" />
-        )}
-
-        {!isLastPage ? (
-          <button
-            onClick={goNext}
-            className="nav-arrow"
-            aria-label={labels[language].next}
-          >
-            <ChevronRight />
-          </button>
-        ) : (
-          <div className="nav-arrow-spacer" />
-        )}
-      </div>
-
-      <button
-        className="sound-toggle"
-        onClick={() => setSoundOn((s) => !s)}
-        aria-label={soundOn ? labels[language].mute : labels[language].unmute}
-      >
-        <SoundIcon muted={!soundOn} />
-      </button>
-    </motion.div>
+      {/* Reads each new page aloud to people who use a screen reader. */}
+      <p className="visually-hidden" aria-live="polite">
+        {spread && `${t.count(page, spreads.length)}. ${spread[language].join(' ')}`}
+        {page === LAST && t.end}
+      </p>
+    </BookContext.Provider>
   )
 }

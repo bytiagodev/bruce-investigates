@@ -1,42 +1,28 @@
-import { forwardRef } from 'react'
+import { useContext } from 'react'
+import BookContext from '../bookContext'
+import text from '../data/text'
 import { asset } from '../utils/asset'
 
-const Cover = forwardRef(({ language }, ref) => {
-  const title = language === 'pt' ? 'Bruce Investiga' : 'Bruce Investigates'
+export default function Cover({ ref }) {
+  const { language, read } = useContext(BookContext)
+  const t = text[language]
 
   return (
-    <div
-      ref={ref}
-      className="relative w-full h-full overflow-hidden hard-cover"
-      style={{ containerType: 'inline-size' }}
-    >
-      <img
-        src={asset('images/cover.webp')}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover"
-      />
-
-      {/* Hardcover edge effect */}
-      <div className="cover-edge cover-edge--front" />
-
-      <div
-        className="absolute top-0 left-0 right-0 flex flex-col items-center pointer-events-none"
-        style={{ paddingTop: '4cqw' }}
-      >
-        <h1
-          className="cover-title text-center"
-          style={{
-            fontSize: 'clamp(16px, 3.3cqw, 36px)',
-            padding: '0 3cqw',
-          }}
-        >
-          {title}
-        </h1>
+    <div ref={ref} className="page cover">
+      <div className="picture">
+        <img src={asset('images/cover.webp')} alt={t.coverAlt} />
+      </div>
+      <div className="band">
+        <h1>{t.title}</h1>
+        <div className="choices">
+          <button type="button" lang="en" data-read="en" onClick={() => read('en')}>
+            Read in English
+          </button>
+          <button type="button" lang="pt" data-read="pt" onClick={() => read('pt')}>
+            Ler em português
+          </button>
+        </div>
       </div>
     </div>
   )
-})
-
-Cover.displayName = 'Cover'
-
-export default Cover
+}
